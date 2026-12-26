@@ -596,10 +596,34 @@ const saveDraftInvoice = async () => {
     notify(lang === 'fr' ? `Copie créée : ${nextNum}` : `Duplicated as ${nextNum}`);
   };
 
-  const deleteDraftInvoice = (id) => {
-    setInvoices((prev) => prev.filter((i) => !(i.id === id && i.status === 'draft')));
-    notify(lang === 'fr' ? 'Brouillon supprimé.' : 'Draft deleted.');
-  };
+  
+const deleteDraftInvoice = async (id) => {
+  const invoice = invoices.find(
+    (i) => i.id === id && i.status === 'draft'
+  );
+
+  if (!invoice) return;
+
+  if (!invoice.dbId) {
+    notify('Invoice not found in database.');
+    return;
+  }
+
+  const { error } = await supabase
+    .from('invoices')
+    .delete()
+    .eq('id', invoice.dbId);
+
+  if (error) {
+    notify(error.message);
+    return;
+  }
+
+  setInvoices((prev) => prev.filter((i) => i.id !== id));
+
+  notify(lang === 'fr' ? 'Brouillon supprimé.' : 'Draft deleted.');
+};
+
 
   const handleAddClient = async (e) => {
   e.preventDefault();
