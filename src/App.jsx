@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase.js';
 import {
   ArrowRight,
@@ -221,6 +221,48 @@ export default function App() {
   const [lang, setLang] = useState('en');
   const [user, setUser] = useState(null);
   const [authMode, setAuthMode] = useState('login');
+  useEffect(() => {
+  let mounted = true;
+
+  supabase.auth.getSession().then(({ data: { session }, error }) => {
+    if (!mounted) return;
+
+    if (error) {
+      console.error('Session check failed:', error.message);
+      setUser(null);
+      return;
+    }
+
+    if (session?.user) {
+      setUser({
+        email: session.user.email,
+        name: session.user.email.split('@')[0],
+        verified: true,
+      });
+    } else {
+      setUser(null);
+    }
+  });
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      setUser({
+        email: session.user.email,
+        name: session.user.email.split('@')[0],
+        verified: true,
+      });
+    } else {
+      setUser(null);
+    }
+  });
+
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
+}, []);
   const [emailInput, setEmailInput] = useState('founder@invoiceflow.app');
   const [passwordInput, setPasswordInput] = useState('');
   const [plan, setPlan] = useState('FREE');
