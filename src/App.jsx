@@ -222,7 +222,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authMode, setAuthMode] = useState('login');
   const [emailInput, setEmailInput] = useState('founder@invoiceflow.app');
-  const [passwordInput, setPasswordInput] = useState('••••••••••••');
+  const [passwordInput, setPasswordInput] = useState('');
   const [plan, setPlan] = useState('FREE');
 
   const [tab, setTab] = useState('dashboard');
