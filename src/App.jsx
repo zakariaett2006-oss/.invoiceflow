@@ -269,7 +269,7 @@ export default function App() {
 
   const [tab, setTab] = useState('dashboard');
   const [clients, setClients] = useState([]);
-  const [invoices, setInvoices] = useState(INITIAL_INVOICES);
+  const [invoices, setInvoices] = useState([]);
   const [quotes, setQuotes] = useState(INITIAL_QUOTES);
   const [recurring, setRecurring] = useState(INITIAL_RECURRING);
 
