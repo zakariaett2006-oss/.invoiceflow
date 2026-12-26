@@ -648,23 +648,52 @@ const saveDraftInvoice = async () => {
   notify(lang === 'fr' ? 'Client ajouté.' : 'Client added.');
 };
 
-  const confirmManualPayment = (e) => {
-    e.preventDefault();
-    setInvoices((prev) =>
-      prev.map((inv) =>
-        inv.id === paymentModalInvoiceId
-          ? {
-              ...inv,
-              status: 'paid',
-              paymentMethod,
-              paidDate: paymentDate,
-            }
-          : inv
-      )
-    );
-    setPaymentModalInvoiceId(null);
-    notify(lang === 'fr' ? 'Paiement manuel enregistré.' : 'Manual payment recorded.');
-  };
+  
+const confirmManualPayment = async (e) => {
+  e.preventDefault();
+
+  const invoice = invoices.find(
+    (inv) => inv.id === paymentModalInvoiceId
+  );
+
+  if (!invoice?.dbId) {
+    notify('Invoice not found in database.');
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from('invoices')
+    .update({
+      status: 'paid',
+      payment_method: paymentMethod,
+      paid_date: paymentDate || null,
+    })
+    .eq('id', invoice.dbId)
+    .select()
+    .single();
+
+  if (error) {
+    notify(error.message);
+    return;
+  }
+
+  setInvoices((prev) =>
+    prev.map((inv) =>
+      inv.id === paymentModalInvoiceId
+        ? {
+            ...inv,
+            status: data.status,
+            paymentMethod: data.payment_method,
+            paidDate: data.paid_date || '',
+          }
+        : inv
+    )
+  );
+
+  setPaymentModalInvoiceId(null);
+  notify(lang === 'fr' ? 'Paiement manuel enregistré.' : 'Manual payment recorded.');
+};
+
 
   const convertQuoteToInvoice = (quote) => {
     const newId = `INV-2026-${String(invoices.length + 20).padStart(3, '0')}`;
