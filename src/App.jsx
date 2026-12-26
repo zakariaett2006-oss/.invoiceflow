@@ -587,10 +587,7 @@ const handleAuthSubmit = async (e) => {
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  setUser({ email: emailInput, name: 'Workspace User', verified: true });
-                  setTab('dashboard');
-                }}
+                onClick={() => setAuthMode('register')}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 {t.getStarted}
