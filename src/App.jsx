@@ -460,18 +460,52 @@ const handleAuthSubmit = async (e) => {
     notify(lang === 'fr' ? 'Brouillon supprimé.' : 'Draft deleted.');
   };
 
-  const handleAddClient = (e) => {
-    e.preventDefault();
-    if (!newClient.name.trim() || !newClient.email.trim()) {
-      notify(lang === 'fr' ? 'Nom et e-mail requis.' : 'Client name and email are required.');
-      return;
-    }
-    const created = { id: `cli-${Date.now()}`, ...newClient };
-    setClients((prev) => [created, ...prev]);
-    setDraft((prev) => ({ ...prev, clientId: created.id }));
-    setNewClient({ name: '', company: '', email: '', address: '' });
-    notify(lang === 'fr' ? 'Client ajouté.' : 'Client added.');
+  const handleAddClient = async (e) => {
+  e.preventDefault();
+
+  if (!newClient.name.trim() || !newClient.email.trim()) {
+    notify(lang === 'fr' ? 'Nom et e-mail requis.' : 'Client name and email are required.');
+    return;
+  }
+
+  const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+  if (!currentUser) {
+    notify('Please sign in again.');
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from('clients')
+    .insert({
+      user_id: currentUser.id,
+      name: newClient.name.trim(),
+      company: newClient.company.trim(),
+      email: newClient.email.trim(),
+      address: newClient.address.trim(),
+    })
+    .select()
+    .single();
+
+  if (error) {
+    notify(error.message);
+    return;
+  }
+
+  const created = {
+    id: data.id,
+    name: data.name,
+    company: data.company || '',
+    email: data.email,
+    address: data.address || '',
   };
+
+  setClients((prev) => [created, ...prev]);
+  setDraft((prev) => ({ ...prev, clientId: created.id }));
+  setNewClient({ name: '', company: '', email: '', address: '' });
+
+  notify(lang === 'fr' ? 'Client ajouté.' : 'Client added.');
+};
 
   const confirmManualPayment = (e) => {
     e.preventDefault();
