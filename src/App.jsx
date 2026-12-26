@@ -277,28 +277,59 @@ export default function App() {
     setTimeout(() => setToast(''), 3200);
   };
 
-  const handleAuthSubmit = (e) => {
-    e.preventDefault();
-    if (!emailInput.trim() || !emailInput.includes('@')) {
-      notify(lang === 'fr' ? 'Adresse e-mail invalide.' : 'Please enter a valid email.');
-      return;
-    }
-    setUser({
-      email: emailInput.trim(),
-      name: emailInput.split('@')[0],
-      verified: true,
-    });
-    setTab('dashboard');
+  
+const handleAuthSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!emailInput.trim() || !emailInput.includes('@')) {
+    notify(lang === 'fr' ? 'Adresse e-mail invalide.' : 'Please enter a valid email.');
+    return;
+  }
+
+  if (!passwordInput || passwordInput.length < 6) {
+    notify(lang === 'fr' ? 'Mot de passe: 6 caractères minimum.' : 'Password must be at least 6 characters.');
+    return;
+  }
+
+  const { data, error } =
+    authMode === 'register'
+      ? await supabase.auth.signUp({
+          email: emailInput.trim(),
+          password: passwordInput,
+        })
+      : await supabase.auth.signInWithPassword({
+          email: emailInput.trim(),
+          password: passwordInput,
+        });
+
+  if (error) {
+    notify(error.message);
+    return;
+  }
+
+  if (authMode === 'register' && !data.session) {
     notify(
-      authMode === 'register'
-        ? lang === 'fr'
-          ? 'Compte créé et vérifié.'
-          : 'Account created and verified.'
-        : lang === 'fr'
-          ? 'Connexion réussie.'
-          : 'Signed in successfully.'
+      lang === 'fr'
+        ? 'Compte créé. Vérifiez votre e-mail pour confirmer votre adresse.'
+        : 'Account created. Check your email to confirm your address.'
     );
-  };
+    return;
+  }
+
+  setUser({
+    email: data.user.email,
+    name: data.user.email.split('@')[0],
+    verified: true,
+  });
+
+  setTab('dashboard');
+
+  notify(
+    authMode === 'register'
+      ? (lang === 'fr' ? 'Compte créé.' : 'Account created.')
+      : (lang === 'fr' ? 'Connexion réussie.' : 'Signed in successfully.')
+  );
+};
 
   const stats = useMemo(() => {
     const normalizeToUsd = (amount, currency) => {
