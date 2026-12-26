@@ -265,6 +265,7 @@ export default function App() {
 }, []);
   useEffect(() => {
   if (!user) {
+    console.log('User loading:', user);
     setClients([]);
     setInvoices([]);
     return;
