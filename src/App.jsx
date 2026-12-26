@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { supabase } from './supabase.js';
 import {
   ArrowRight,
   BarChart3,
