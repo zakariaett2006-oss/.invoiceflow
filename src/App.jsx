@@ -480,30 +480,104 @@ const handleAuthSubmit = async (e) => {
     return invoices.filter((inv) => inv.issueDate?.startsWith('2026-12')).length;
   }, [invoices]);
 
-  const saveDraftInvoice = () => {
-    if (!draft.items.length || draft.items.some((i) => !i.description.trim())) {
-      notify(lang === 'fr' ? 'Ajoutez une description à chaque ligne.' : 'Add a description to each line item.');
-      return;
-    }
-    const exists = invoices.some((i) => i.id === draft.id);
-    if (!exists && plan === 'FREE' && monthlyInvoicesThisMonth >= 3) {
-      notify(
-        lang === 'fr'
-          ? 'Limite du plan FREE atteinte (3 factures/mois). Passez à PRO.'
-          : 'FREE plan limit reached (3 invoices/month). Upgrade to PRO.'
-      );
-      setTab('pricing');
-      return;
-    }
+  
+const saveDraftInvoice = async () => {
+  if (!draft.items.length || draft.items.some((i) => !i.description.trim())) {
+    notify(lang === 'fr' ? 'Ajoutez une description à chaque ligne.' : 'Add a description to each line item.');
+    return;
+  }
 
-    const updated = exists
-      ? invoices.map((i) => (i.id === draft.id ? { ...draft } : i))
-      : [{ ...draft, status: draft.status === 'draft' ? 'pending' : draft.status }, ...invoices];
+  const existingInvoice = invoices.find((i) => i.id === draft.id);
 
-    setInvoices(updated);
-    setPortalToken(draft.shareToken);
-    notify(lang === 'fr' ? 'Facture enregistrée.' : 'Invoice saved.');
+  if (!existingInvoice && plan === 'FREE' && monthlyInvoicesThisMonth >= 3) {
+    notify(
+      lang === 'fr'
+        ? 'Limite du plan FREE atteinte (3 factures/mois). Passez à PRO.'
+        : 'FREE plan limit reached (3 invoices/month). Upgrade to PRO.'
+    );
+    setTab('pricing');
+    return;
+  }
+
+  const selectedClient = clients.find((c) => c.id === draft.clientId) || clients[0];
+
+  if (!selectedClient) {
+    notify(lang === 'fr' ? 'Ajoutez un client avant de créer une facture.' : 'Add a client before creating an invoice.');
+    setTab('clients');
+    return;
+  }
+
+  const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+  if (!currentUser) {
+    notify('Please sign in again.');
+    return;
+  }
+
+  const payload = {
+    user_id: currentUser.id,
+    client_id: selectedClient.id,
+    invoice_number: draft.id,
+    status: draft.status === 'draft' ? 'pending' : draft.status,
+    issue_date: draft.issueDate || null,
+    due_date: draft.dueDate || null,
+    total: computeTotals(draft).total,
+    currency: draft.currency,
+    items: draft.items,
+    template: draft.template,
+    accent: draft.accent,
+    discount_pct: draft.discountPct,
+    tax_pct: draft.taxPct,
+    notes: draft.notes,
+    payment_method: draft.paymentMethod,
+    paid_date: draft.paidDate || null,
+    share_token: draft.shareToken,
   };
+
+  let result;
+
+  if (existingInvoice?.dbId) {
+    result = await supabase
+      .from('invoices')
+      .update(payload)
+      .eq('id', existingInvoice.dbId)
+      .select()
+      .single();
+  } else {
+    result = await supabase
+      .from('invoices')
+      .insert(payload)
+      .select()
+      .single();
+  }
+
+  if (result.error) {
+    notify(result.error.message);
+    return;
+  }
+
+  const row = result.data;
+
+  const savedInvoice = {
+    ...draft,
+    id: row.invoice_number,
+    dbId: row.id,
+    clientId: row.client_id,
+    status: row.status,
+  };
+
+  setInvoices((prev) =>
+    existingInvoice
+      ? prev.map((i) => i.id === draft.id ? savedInvoice : i)
+      : [savedInvoice, ...prev]
+  );
+
+  setDraft(savedInvoice);
+  setPortalToken(draft.shareToken);
+
+  notify(lang === 'fr' ? 'Facture enregistrée.' : 'Invoice saved.');
+};
+
 
   const duplicateInvoice = (inv) => {
     const nextNum = `INV-2026-${String(invoices.length + 10).padStart(3, '0')}`;
