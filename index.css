@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #invoiceflow-print-area,
+  #invoiceflow-print-area * {
+    visibility: visible;
+  }
+  #invoiceflow-print-area {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    padding: 24px;
+    background: #ffffff;
+  }
+}
