@@ -263,6 +263,72 @@ export default function App() {
     subscription.unsubscribe();
   };
 }, []);
+  useEffect(() => {
+  if (!user) {
+    setClients([]);
+    setInvoices([]);
+    return;
+  }
+
+  let cancelled = false;
+
+  const loadWorkspace = async () => {
+    const { data: clientRows, error: clientsError } = await supabase
+      .from('clients')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (clientsError) {
+      notify(clientsError.message);
+      return;
+    }
+
+    const { data: invoiceRows, error: invoicesError } = await supabase
+      .from('invoices')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (invoicesError) {
+      notify(invoicesError.message);
+      return;
+    }
+
+    if (cancelled) return;
+
+    setClients(clientRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      company: row.company || '',
+      email: row.email || '',
+      address: row.address || '',
+    })));
+
+    setInvoices(invoiceRows.map((row) => ({
+      id: row.invoice_number,
+      dbId: row.id,
+      clientId: row.client_id,
+      currency: row.currency,
+      issueDate: row.issue_date,
+      dueDate: row.due_date,
+      status: row.status,
+      template: row.template,
+      accent: row.accent,
+      discountPct: Number(row.discount_pct || 0),
+      taxPct: Number(row.tax_pct || 0),
+      notes: row.notes || '',
+      paymentMethod: row.payment_method || '',
+      paidDate: row.paid_date || '',
+      shareToken: row.share_token || '',
+      items: row.items || [],
+    })));
+  };
+
+  loadWorkspace();
+
+  return () => {
+    cancelled = true;
+  };
+}, [user]);
   const [emailInput, setEmailInput] = useState('founder@invoiceflow.app');
   const [passwordInput, setPasswordInput] = useState('');
   const [plan, setPlan] = useState('FREE');
