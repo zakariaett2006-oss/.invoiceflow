@@ -742,6 +742,64 @@ const confirmManualPayment = async (e) => {
   notify(lang === 'fr' ? 'Paiement manuel enregistré.' : 'Manual payment recorded.');
 };
 
+const saveQuoteToDatabase = async (quote) => {
+  const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+  if (!currentUser) {
+    notify('Please sign in again.');
+    return;
+  }
+
+  const selectedClient = clients.find(
+    (c) => c.id === quote.clientId
+  );
+
+  if (!selectedClient) {
+    notify('Please select a valid client.');
+    return;
+  }
+
+  const payload = {
+    user_id: currentUser.id,
+    quote_number: quote.id,
+    client_id: selectedClient.id,
+    status: quote.status || 'draft',
+    issue_date: quote.issueDate || null,
+    expiry_date: quote.expiryDate || null,
+    total: computeTotals(quote).total,
+    currency: quote.currency,
+    items: quote.items,
+    template: quote.template,
+    accent: quote.accent,
+    discount_pct: quote.discountPct || 0,
+    tax_pct: quote.taxPct || 0,
+    notes: quote.notes || '',
+  };
+
+  const { data, error } = await supabase
+    .from('quotes')
+    .insert(payload)
+    .select()
+    .single();
+
+  if (error) {
+    notify(error.message);
+    return;
+  }
+
+  const savedQuote = {
+    ...quote,
+    id: data.quote_number,
+    dbId: data.id,
+    clientId: data.client_id,
+    status: data.status,
+  };
+
+  setQuotes((prev) => [savedQuote, ...prev]);
+
+  notify('Quote saved successfully.');
+};
+
 
   const convertQuoteToInvoice = (quote) => {
     const newId = `INV-2026-${String(invoices.length + 20).padStart(3, '0')}`;
