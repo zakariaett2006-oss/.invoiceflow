@@ -801,31 +801,115 @@ const saveQuoteToDatabase = async (quote) => {
 };
 
 
-  const convertQuoteToInvoice = (quote) => {
-    const newId = `INV-2026-${String(invoices.length + 20).padStart(3, '0')}`;
-    const converted = {
-      id: newId,
-      clientId: quote.clientId,
-      currency: quote.currency,
-      issueDate: '2026-12-26',
-      dueDate: '2027-01-15',
-      status: 'pending',
-      template: 'navy',
-      accent: '#2563EB',
-      discountPct: 0,
-      taxPct: 10,
-      notes: `Converted from quote ${quote.id}`,
-      paymentMethod: '',
-      paidDate: '',
-      shareToken: `tok-${Math.random().toString(36).slice(2, 9)}`,
-      items: quote.items.map((item, idx) => ({ ...item, id: `${newId}-${idx}` })),
-    };
-    setInvoices((prev) => [converted, ...prev]);
-    setQuotes((prev) => prev.map((q) => (q.id === quote.id ? { ...q, status: 'invoiced' } : q)));
-    setDraft(converted);
-    setTab('invoices');
-    notify(lang === 'fr' ? `Devis converti en ${newId}` : `Converted quote to ${newId}`);
+  
+const convertQuoteToInvoice = async (quote) => {
+  if (!quote.dbId) {
+    notify('Quote not found in database.');
+    return;
+  }
+
+  const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+  if (!currentUser) {
+    notify('Please sign in again.');
+    return;
+  }
+
+  const newId = `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const dueDate = new Date();
+  dueDate.setDate(dueDate.getDate() + 30);
+
+  const converted = {
+    id: newId,
+    clientId: quote.clientId,
+    currency: quote.currency,
+    issueDate: today,
+    dueDate: dueDate.toISOString().slice(0, 10),
+    status: 'pending',
+    template: quote.template || 'navy',
+    accent: quote.accent || '#2563EB',
+    discountPct: quote.discountPct || 0,
+    taxPct: quote.taxPct || 0,
+    notes: `Converted from quote ${quote.id}`,
+    paymentMethod: '',
+    paidDate: '',
+    shareToken: `tok-${Math.random().toString(36).slice(2, 9)}`,
+    items: quote.items.map((item, idx) => ({
+      ...item,
+      id: `${newId}-${idx}`,
+    })),
   };
+
+  const payload = {
+    user_id: currentUser.id,
+    client_id: converted.clientId,
+    invoice_number: converted.id,
+    status: converted.status,
+    issue_date: converted.issueDate,
+    due_date: converted.dueDate,
+    total: computeTotals(converted).total,
+    currency: converted.currency,
+    items: converted.items,
+    template: converted.template,
+    accent: converted.accent,
+    discount_pct: converted.discountPct,
+    tax_pct: converted.taxPct,
+    notes: converted.notes,
+    payment_method: '',
+    paid_date: null,
+    share_token: converted.shareToken,
+  };
+
+  const { data: invoiceRow, error: invoiceError } = await supabase
+    .from('invoices')
+    .insert(payload)
+    .select()
+    .single();
+
+  if (invoiceError) {
+    notify(invoiceError.message);
+    return;
+  }
+
+  const { data: quoteRow, error: quoteError } = await supabase
+    .from('quotes')
+    .update({ status: 'invoiced' })
+    .eq('id', quote.dbId)
+    .select()
+    .single();
+
+  if (quoteError) {
+    notify(`Invoice saved, but quote update failed: ${quoteError.message}`);
+    return;
+  }
+
+  const savedInvoice = {
+    ...converted,
+    dbId: invoiceRow.id,
+  };
+
+  setInvoices((prev) => [savedInvoice, ...prev]);
+
+  setQuotes((prev) =>
+    prev.map((q) =>
+      q.dbId === quoteRow.id
+        ? { ...q, status: quoteRow.status }
+        : q
+    )
+  );
+
+  setDraft(savedInvoice);
+  setTab('invoices');
+
+  notify(
+    lang === 'fr'
+      ? `Devis converti en ${newId}`
+      : `Converted quote to ${newId}`
+  );
+};
+
 
   const exportCsvReport = () => {
     const rows = [
