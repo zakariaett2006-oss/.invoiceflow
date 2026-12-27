@@ -1553,7 +1553,35 @@ const saveQuoteToDatabase = async (quote) => {
 
             {tab === 'quotes' && (
               <div className="space-y-4">
-                <h1 className="text-2xl font-bold text-slate-900">{t.quotes}</h1>
+                
+<div className="flex flex-wrap items-center justify-between gap-3">
+  <h1 className="text-2xl font-bold text-slate-900">{t.quotes}</h1>
+
+  <button
+    type="button"
+    onClick={() => {
+      if (!draft.items.length) {
+        notify('Add items in Invoice Studio first.');
+        setTab('invoices');
+        return;
+      }
+
+      const newQuote = {
+        ...draft,
+        id: `QTE-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`,
+        status: 'draft',
+        issueDate: new Date().toISOString().slice(0, 10),
+        expiryDate: draft.dueDate || '',
+      };
+
+      saveQuoteToDatabase(newQuote);
+    }}
+    className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+  >
+    + Create Quote
+  </button>
+</div>
+
                 {quotes.map((q) => {
                   const client = clients.find((c) => c.id === q.clientId);
                   const total = q.items.reduce((s, i) => s + i.qty * i.price, 0);
