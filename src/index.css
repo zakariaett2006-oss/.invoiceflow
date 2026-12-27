@@ -9,19 +9,33 @@
   }
 }
 
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
 @media print {
   body * {
     visibility: hidden;
   }
+
   #invoiceflow-print-area,
   #invoiceflow-print-area * {
     visibility: visible;
   }
+
   #invoiceflow-print-area {
     position: fixed;
-    inset: 0;
-    width: 100%;
-    padding: 24px;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    min-height: 100vh;
+    padding: 18mm;
+    box-sizing: border-box;
     background: #ffffff;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
