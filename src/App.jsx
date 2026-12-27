@@ -331,6 +331,21 @@ if (quotesError) {
       shareToken: row.share_token || '',
       items: row.items || [],
     })));
+        setQuotes(quoteRows.map((row) => ({
+      id: row.quote_number,
+      dbId: row.id,
+      clientId: row.client_id,
+      currency: row.currency,
+      issueDate: row.issue_date,
+      expiryDate: row.expiry_date,
+      status: row.status,
+      template: row.template,
+      accent: row.accent,
+      discountPct: Number(row.discount_pct || 0),
+      taxPct: Number(row.tax_pct || 0),
+      notes: row.notes || '',
+      items: row.items || [],
+    })));
   };
 
   loadWorkspace();
