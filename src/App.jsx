@@ -294,6 +294,15 @@ export default function App() {
       return;
     }
 
+    const { data: quoteRows, error: quotesError } = await supabase
+  .from('quotes')
+  .select('*')
+  .order('created_at', { ascending: false });
+
+if (quotesError) {
+  notify(quotesError.message);
+  return;
+}
     if (cancelled) return;
 
     setClients(clientRows.map((row) => ({
